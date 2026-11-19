@@ -33,6 +33,7 @@ public class HeadersDecoder {
     private final MemoryManager memoryManager;
     private final int maxHeaderSize;
     private int currentHeaderSize;
+    private int continuationFrames;
 
     private HeaderBlockHead firstHeaderFrame;
     private Buffer inBuffer;
@@ -74,11 +75,20 @@ public class HeadersDecoder {
         final HeaderBlockHead firstHeaderFrameLocal = firstHeaderFrame;
         firstHeaderFrame = null;
         currentHeaderSize = 0;
+        continuationFrames = 0;
         return firstHeaderFrameLocal;
     }
 
-    public void setFirstHeaderFrame(
-            final HeaderBlockHead firstHeaderFrame) {
+    /**
+     * Counts a {@code CONTINUATION} frame of the current header block.
+     *
+     * @return the number of {@code CONTINUATION} frames of the current header block so far, including this one.
+     */
+    int incContinuationFrames() {
+        return ++continuationFrames;
+    }
+
+    public void setFirstHeaderFrame(final HeaderBlockHead firstHeaderFrame) {
         this.firstHeaderFrame = firstHeaderFrame;
     }
 
