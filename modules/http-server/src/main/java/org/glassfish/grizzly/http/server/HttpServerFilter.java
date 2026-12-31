@@ -372,9 +372,17 @@ public class HttpServerFilter extends BaseFilter
         httpRequestInProgress.remove(context);
         response.finish();
         request.onAfterService();
-        
-        HttpServerProbeNotifier.notifyRequestComplete(this, connection, response);
-        
+
+        if (request.isSkipped) {
+            // It has not been served: it must not be reported (e.g. in the access log) as a completed one with the default
+            // status. It was suspended while it waited for a thread, and probes counting the suspended requests expect a
+            // cancelled one to be among them.
+            HttpServerProbeNotifier.notifyRequestSuspend(this, connection, request);
+            HttpServerProbeNotifier.notifyRequestCancel(this, connection, request);
+        } else {
+            HttpServerProbeNotifier.notifyRequestComplete(this, connection, response);
+        }
+
         final HttpRequestPacket httpRequest = request.getRequest();
         final boolean isBroken = httpRequest.isContentBroken();
         

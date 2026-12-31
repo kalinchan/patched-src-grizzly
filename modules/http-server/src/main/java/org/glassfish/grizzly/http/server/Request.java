@@ -223,6 +223,9 @@ public class Request {
     protected final List<AfterServiceListener> afterServicesList =
             new ArrayList<>(4);
 
+    // cancelled before it was passed to the HttpHandler's service() method
+    boolean isSkipped;
+
     private Session session;
 
     /**
@@ -653,6 +656,7 @@ public class Request {
         trailers = null;
         
         afterServicesList.clear();
+        isSkipped = false;
 
         // Notes holder shouldn't be recycled.
         //        notesHolder.recycle();
