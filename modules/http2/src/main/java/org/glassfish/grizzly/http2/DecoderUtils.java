@@ -1,5 +1,4 @@
 /*
- * Copyright (c) 2026 Contributors to the Eclipse Foundation.
  * Copyright (c) 2014, 2017 Oracle and/or its affiliates. All rights reserved.
  * Copyright (c) 2026 Payara Foundation and/or its affiliates.
  *
@@ -141,7 +140,9 @@ class DecoderUtils extends EncoderDecoderUtilsBase {
         }
     }
 
-    static void decodeResponseHeaders(final Http2Session http2Session, final HttpResponsePacket response, final Map<String, String> capture)
+    static void decodeResponseHeaders(final Http2Session http2Session,
+                                      final HttpResponsePacket response,
+                                      final Map<String,String> capture)
             throws IOException {
 
         try {
