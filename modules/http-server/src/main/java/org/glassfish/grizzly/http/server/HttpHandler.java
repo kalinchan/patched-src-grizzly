@@ -30,6 +30,7 @@ import org.glassfish.grizzly.ReadHandler;
 import org.glassfish.grizzly.WriteHandler;
 import org.glassfish.grizzly.filterchain.FilterChainContext;
 import org.glassfish.grizzly.http.HttpRequestPacket;
+import org.glassfish.grizzly.http.ProcessingState;
 import org.glassfish.grizzly.http.server.util.DispatcherHelper;
 import org.glassfish.grizzly.http.server.util.HtmlHelper;
 import org.glassfish.grizzly.http.server.util.MappingData;
@@ -167,20 +168,34 @@ public abstract class HttpHandler {
         return true;
     }
 
-    private boolean runService(final Request request, final Response response)
-            throws Exception {
-        
+    private void callService(final Request request, final Response response) throws Exception {
+        // obtained first: the request may have been completed and recycled by the time service() returns
+        final ProcessingState.ServiceListener listener = request.getRequest().getProcessingState().getServiceListener();
+        if (listener == null) {
+            service(request, response);
+            return;
+        }
+        listener.onServiceStart();
+        try {
+            service(request, response);
+        } finally {
+            listener.onServiceEnd();
+        }
+    }
+
+    private boolean runService(final Request request, final Response response) throws Exception {
+
         final Executor threadPool = getRequestExecutorProvider().getExecutor(request);
         final HttpServerFilter httpServerFilter = request.getServerFilter();
         final Connection connection = request.getContext().getConnection();
         
         if (threadPool == null) {
             final SuspendStatus suspendStatus = response.initSuspendStatus();
-            
+
             HttpServerProbeNotifier.notifyBeforeService(
                     httpServerFilter, connection, request, HttpHandler.this);
-            
-            service(request, response);
+
+            callService(request, response);
             return !suspendStatus.getAndInvalidate();
         } else {
             final FilterChainContext ctx = request.getContext();
@@ -194,11 +209,20 @@ public abstract class HttpHandler {
 
                     boolean wasSuspended = false;
                     try {
-                        HttpServerProbeNotifier.notifyBeforeService(
-                                httpServerFilter, connection, request,
-                                HttpHandler.this);
-                        
-                        service(request, response);
+                        if (request.getRequest().getProcessingState().isCancelled()) {
+                            // Whoever sent the request has gone away while it was waiting for a thread (e.g. the HTTP/2 stream has been
+                            // reset). Nobody is going to read a response, so don't do the work: the context is resumed below and the
+                            // response is finished without service() being called. The stream may still be open if the whole connection is
+                            // being ended: close it first, or the client would get an empty response with status 200.
+                            LOGGER.log(Level.FINE, "The request has been cancelled before it was processed, skipping service()");
+                            request.getRequest().getProcessingState().getHttpContext().getCloseable()
+                                    .closeWithReason(new IOException("The request has been cancelled before it was processed"));
+                            return;
+                        }
+
+                        HttpServerProbeNotifier.notifyBeforeService(httpServerFilter, connection, request, HttpHandler.this);
+
+                        callService(request, response);
                         wasSuspended = suspendStatus.getAndInvalidate();
                     } catch (Throwable e) {
                         LOGGER.log(Level.FINE, "service exception", e);
