@@ -1,5 +1,4 @@
 /*
- * Copyright (c) 2026 Contributors to the Eclipse Foundation.
  * Copyright (c) 2012, 2020 Oracle and/or its affiliates. All rights reserved.
  * Copyright (c) 2026 Payara Foundation and/or its affiliates.
  *
@@ -514,9 +513,6 @@ class DefaultOutputSink implements StreamOutputSink {
             final MessageCloner<Buffer> messageCloner,
             final boolean sendFIN) {
 
-        if (sendFIN) {
-            http2Session.onSendEndOfStream(stream);
-        }
         http2Session.getOutputSink().writeDataDownStream(
             stream, headerFrames, data, completionHandler, messageCloner, sendFIN);
 

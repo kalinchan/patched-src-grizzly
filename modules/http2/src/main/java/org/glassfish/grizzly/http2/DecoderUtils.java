@@ -1,5 +1,4 @@
 /*
- * Copyright (c) 2026 Contributors to the Eclipse Foundation.
  * Copyright (c) 2014, 2020 Oracle and/or its affiliates. All rights reserved.
  * Copyright (c) 2026 Payara Foundation and/or its affiliates.
  *

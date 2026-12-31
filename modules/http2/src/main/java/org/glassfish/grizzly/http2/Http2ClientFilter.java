@@ -1,5 +1,4 @@
 /*
- * Copyright (c) 2026 Contributors to the Eclipse Foundation.
  * Copyright (c) 2015, 2020 Oracle and/or its affiliates. All rights reserved.
  * Copyright (c) 2026 Payara Foundation and/or its affiliates.
  *
@@ -572,13 +571,7 @@ public class Http2ClientFilter extends Http2BaseFilter {
             throw new Http2StreamException(refStreamId, ErrorCode.REFUSED_STREAM, "PushPromise is sent over unknown stream: " + refStreamId);
         }
 
-        final Http2Stream stream;
-        try {
-            stream = http2Session.acceptStream(request, pushPromiseFrame.getPromisedStreamId(), refStreamId, false, 0);
-        } catch (Http2StreamException e) {
-            request.recycle();
-            throw e;
-        }
+        final Http2Stream stream = http2Session.acceptStream(request, pushPromiseFrame.getPromisedStreamId(), refStreamId, false, 0);
 
         final Map<String, String> capture = NetLogger.isActive() ? new LinkedHashMap<>() : null;
         DecoderUtils.decodeRequestHeaders(http2Session, request, capture);
